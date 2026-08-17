@@ -1,8 +1,8 @@
 # LMS Console
 
-**A lightweight web management panel for LM Studio** — browse models, download with resume/cancel, chat, monitor GPUs and logs, all from your browser.
+**A headless-first web console for LM Studio** — deploy with the **LMS CLI** (`llmster` daemon) or the desktop client, and get a **desktop-app-like experience** in your browser: browse models, download with resume/cancel, chat, monitor GPUs and logs.
 
-**LM Studio 轻量级 Web 管理面板** —— 模型管理 / 下载（断点续传+取消）/ 聊天测试 / GPU 监控 / 日志监听，浏览器全搞定。
+**面向无头部署的 LM Studio Web 控制台** —— 基于 **LMS CLI（`llmster` 守护进程）或 LM Studio 桌面客户端**，在浏览器中提供**与桌面端应用类似的完整体验**：模型管理 / 下载（断点续传+取消）/ 聊天测试 / GPU 监控 / 日志监听。
 
 ![docker](https://img.shields.io/badge/docker-ready-2496ED) ![python](https://img.shields.io/badge/python-3.11+-3776AB) ![fastapi](https://img.shields.io/badge/fastapi-green)
 
@@ -33,7 +33,7 @@
 ## 🏗️ 架构
 
 ```
-Browser ──> LMS Console (FastAPI :8080) ──> LM Studio API (:1234)
+Browser ──> LMS Console (FastAPI :8080) ──> LMS Engine (:1234, llmster daemon / LM Studio client)
                   │  ├─ REST API (模型/加载/下载/聊天)
                   │  └─ SDK 通道 (HF 搜索 / GPU 参数加载 / KV 量化 / 断点续传)
                   └─ 直接读取原生日志文件 (server-logs)
@@ -43,7 +43,14 @@ Browser ──> LMS Console (FastAPI :8080) ──> LM Studio API (:1234)
 
 ### 环境要求
 
-- LM Studio 已安装并运行（开发者服务开启，默认 `http://127.0.0.1:1234`）
+- **LMS CLI（`llmster` 守护进程）或 LM Studio 桌面客户端**已安装并运行，本地 API 服务已开启（默认 `http://127.0.0.1:1234`）：
+
+  ```bash
+  # llmster 无头守护进程（推荐，本项目主打场景）
+  lms daemon up && lms server start
+  # 或使用 LM Studio 桌面客户端：开发者页开启本地服务器
+  ```
+
 - Docker + Docker Compose
 
 ### Docker 方式（推荐）
@@ -140,7 +147,7 @@ MIT — 详见 [LICENSE](LICENSE)。
 ## 🏗️ Architecture
 
 ```
-Browser ──> LMS Console (FastAPI :8080) ──> LM Studio API (:1234)
+Browser ──> LMS Console (FastAPI :8080) ──> LMS Engine (:1234, llmster daemon / LM Studio client)
                   │  ├─ REST API (models/load/download/chat)
                   │  └─ SDK channel (HF search / GPU load params / KV quant / resume)
                   └─ native log files (server-logs)
@@ -150,7 +157,14 @@ Browser ──> LMS Console (FastAPI :8080) ──> LM Studio API (:1234)
 
 ### Prerequisites
 
-- LM Studio installed & running (developer server on, default `http://127.0.0.1:1234`)
+- **LMS CLI (`llmster` daemon) or the LM Studio desktop client** installed & running, with the local API server on (default `http://127.0.0.1:1234`):
+
+  ```bash
+  # headless daemon (the primary use case for this project)
+  lms daemon up && lms server start
+  # or use the desktop client: enable the local server in the Developer tab
+  ```
+
 - Docker + Docker Compose
 
 ### Docker (recommended)
