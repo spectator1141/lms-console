@@ -18,7 +18,7 @@ A lightweight **web management panel for LM Studio** — manage models, download
 
 - **模型库** — 浏览本机模型（类型/量化/大小/架构/能力/加载状态），搜索/筛选/排序
 - **加载配置** — 等效 LM Studio 桌面端：上下文长度（4K~128K + MAX）、GPU 卸载档位、主 GPU / 禁用 GPU / 拆分策略、KV Cache 量化（q8_0/f16/q4_0/f32）、Flash Attention、MoE 专家数、批大小，**内存/显存实时预估**
-- **下载模型** — HF 模型搜索（SDK 通道）、量化变体选择、直接下载（ID 或 URL）、实时进度（进度条/速度/百分比）
+- **下载模型** — HF 模型搜索（SDK 通道）、量化变体选择、直接下载（ID 或 URL）、实时进度（进度条/速度/百分比）、**断点续传**（timeout 停止后一键继续）、**取消下载**、**空文件夹清理**
 - **聊天测试** — SSE 流式输出、Markdown 渲染（代码块/表格/列表 + 一键复制）、思考过程折叠、tok/s·TTFT 实时统计、本地会话管理（新建/删除/切换）
 - **GPU 监控** — 通过 nvidia-smi 实时查看每张显卡的利用率/显存/温度/功耗/SM 频率
 - **日志监听** — 直接读取 LM Studio 原生日志（server-logs）：推理速度（tokens/s）、报错信息，支持级别/关键词过滤与实时流
@@ -89,6 +89,9 @@ The GPU panel calls `nvidia-smi` inside the container. Mount the binary, NVML li
 | POST | `/api/models/unload` | Unload model |
 | POST | `/api/models/download` | Download model |
 | POST | `/api/models/delete` | Delete local model files (safe, path-guarded) |
+| POST | `/api/downloads/resume` | Resume interrupted download (SDK exact match, breakpoint continue) |
+| POST | `/api/downloads/cancel` | Cancel download (remove `.part` file) |
+| POST | `/api/cleanup/empty-dirs` | Remove empty model folders |
 | GET | `/api/search` | HF model search (SDK) |
 | GET | `/api/gpu` | nvidia-smi GPU stats |
 | GET | `/api/lms-logs` / `/api/lms-logs/stream` | Native LM Studio logs (query/SSE) |

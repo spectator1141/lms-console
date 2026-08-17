@@ -742,6 +742,128 @@ def _match_total(target_name: str) -> Optional[int]:
     return None
 
 
+# ---------- 下载续传（断点恢复 timeout 停止的任务） ----------
+
+class ResumeRequest(BaseModel):
+    path: str  # .part 相对路径，如 publisher/repo/downloading_xxx.gguf.part
+
+
+def _resume_download_sync(client, repo: str, quant: Optional[str], fname_key: str) -> str:
+    """通过 SDK 精确续传：搜索 repo → 匹配文件名（规范化包含匹配）→ download()（自动断点续传）。"""
+    def _norm(s):
+        return re.sub(r"[\s\-_\.]", "", (s or "")).lower()
+    try:
+        results = client.repository.search_models(repo, limit=5)
+    except Exception as e:
+        raise RuntimeError(f"搜索模型失败: {repr(e)[:120]}")
+    target = _norm(fname_key) if fname_key else ""
+    for r in results:
+        name = (r.search_result.name or "").lower()
+        if repo.lower() not in name:
+            continue
+        try:
+            opts = r.get_download_options()
+        except Exception:
+            continue
+        candidates = []
+        for o in opts:
+            info = o.info
+            display = getattr(info, "name", "") or ""
+            q = (getattr(info, "quantization", "") or "").upper()
+            # 1) 文件名关键词包含匹配（最高优先级）
+            if target:
+                if target in _norm(display) or _norm(display) in target:
+                    candidates.append(o)
+                    continue
+            # 2) 量化匹配兜底
+            if quant and q == quant.upper():
+                candidates.append(o)
+        if candidates:
+            # 优先精确文件名匹配，其次量化
+            exact = [o for o in candidates if target and (target in _norm(getattr(o.info, "name", "") or ""))]
+            o = exact[0] if exact else candidates[0]
+            display = getattr(o.info, "name", "") or repo
+            # 阻塞下载（在后台线程执行），LM Studio 检测 .part 续传
+            o.download()
+            return display
+    raise RuntimeError(f"未找到匹配的模型选项: {repo} quant={quant}")
+
+
+@app.post("/api/downloads/resume")
+async def resume_download(req: ResumeRequest):
+    """发起下载续传（后台执行，立即返回）。"""
+    parts = req.path.strip("/").split("/")
+    if len(parts) < 3:
+        raise HTTPException(status_code=400, detail="无效的下载路径")
+    publisher, repo = parts[0], parts[1]
+    fname = parts[-1].replace("downloading_", "").replace(".part", "")
+    m = re.search(r"(IQ\d+_[A-Z0-9_]+|Q\d+_[A-Z0-9_]+|Q\d+[A-Z]?)", fname)
+    quant = m.group(1) if m else None
+
+    async def _bg():
+        try:
+            display = await _sdk_call(_resume_download_sync, 3600, repo, quant, fname.replace(".gguf", ""))
+            logger.info("续传完成/进行中: %s", display)
+        except Exception as e:
+            logger.warning("续传失败 %s: %s", fname, repr(e)[:150])
+
+    asyncio.create_task(_bg())
+    return {"status": "started", "file": fname, "repo": f"{publisher}/{repo}",
+            "quant": quant, "message": f"已发起续传（后台进行，可在系统活动下载查看进度）"}
+
+
+class CancelRequest(BaseModel):
+    path: str  # .part 相对路径
+
+
+@app.post("/api/downloads/cancel")
+async def cancel_download(req: CancelRequest):
+    """取消下载：删除 .part 文件，LM Studio 下载任务随即失败停止。"""
+    rel = req.path.strip("/")
+    if ".." in rel.split("/"):
+        raise HTTPException(status_code=400, detail="非法路径")
+    rp = None
+    for r in MODELS_ROOTS:
+        if not os.path.isdir(r):
+            continue
+        cand = os.path.realpath(os.path.join(r, rel))
+        if cand.startswith(os.path.realpath(r) + os.sep):
+            rp = cand
+            break
+    if rp is None:
+        raise HTTPException(status_code=400, detail="路径不在模型目录内")
+    if not rp.endswith(".part"):
+        raise HTTPException(status_code=400, detail="只能取消 .part 下载文件")
+    try:
+        os.remove(rp)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        raise HTTPException(status_code=500, detail=f"删除失败: {e}")
+    return {"status": "cancelled", "path": rel}
+
+
+@app.post("/api/cleanup/empty-dirs")
+async def cleanup_empty_dirs():
+    """清理模型目录中的空文件夹（递归删除不含任何文件的空目录）。"""
+    deleted = []
+    for root in MODELS_ROOTS:
+        if not os.path.isdir(root):
+            continue
+        base = os.path.realpath(root)
+        # 从最深到最浅收集空目录（不含任何文件）
+        for dirpath, dirnames, filenames in os.walk(base, topdown=False):
+            if os.path.realpath(dirpath) == base:
+                continue
+            try:
+                if not os.listdir(dirpath):
+                    os.rmdir(dirpath)
+                    deleted.append(os.path.relpath(dirpath, base))
+            except OSError:
+                pass
+    return {"deleted": deleted, "count": len(deleted)}
+
+
 @app.get("/api/downloads/active")
 async def active_downloads():
     import time as _time

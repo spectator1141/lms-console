@@ -1092,6 +1092,10 @@ async function refreshSysDownloads() {
           <span class="status">${esc(status)}</span>
         </div>
         <div class="progress"><div style="width:${pct}%"></div></div>
+        <div class="dl-actions">
+          <button class="btn ghost sm" onclick="resumeDownload('${escAttr(x.target)}')" title="断点续传（timeout 停止后使用）">⏸ 继续</button>
+          <button class="btn ghost sm danger" onclick="cancelDownload('${escAttr(x.target)}')" title="取消下载并删除未完成文件">✕ 取消</button>
+        </div>
       </div>`;
     }).join("");
   } catch { /* 静默 */ }
@@ -1185,6 +1189,48 @@ function initLogs() {
       $("#log-pause").textContent = "继续";
     }
   });
+}
+
+/* ========== 下载续传 ========== */
+async function resumeDownload(partPath) {
+  if (!confirm(`对以下文件发起断点续传？\n\n${partPath}`)) return;
+  try {
+    const r = await api("/api/downloads/resume", { method: "POST", body: JSON.stringify({ path: partPath }) }, 30000);
+    toast(`✅ ${r.message || "已发起续传"}`, "ok");
+    setTimeout(refreshSysDownloads, 3000);
+  } catch (e) {
+    toast(`续传失败：${e.message}`, "err");
+  }
+}
+
+/* ========== 取消下载 ========== */
+async function cancelDownload(partPath) {
+  if (!confirm(`取消以下下载？\n（将删除未完成文件）\n\n${partPath}`)) return;
+  try {
+    const r = await api("/api/downloads/cancel", { method: "POST", body: JSON.stringify({ path: partPath }) }, 30000);
+    toast(`✕ 已取消：${r.path.split("/").pop()}`, "ok");
+    setTimeout(refreshSysDownloads, 2000);
+  } catch (e) {
+    toast(`取消失败：${e.message}`, "err");
+  }
+}
+
+/* ========== 空文件夹清理 ========== */
+async function cleanupEmptyDirs() {
+  if (!confirm("扫描并删除模型目录中的所有空文件夹？\n（不会影响任何模型文件）")) return;
+  try {
+    const r = await api("/api/cleanup/empty-dirs", { method: "POST", body: "{}" }, 60000);
+    if (r.count > 0) {
+      toast(`🧹 已清理 ${r.count} 个空文件夹`, "ok");
+      const list = r.deleted.slice(0, 8).map((p) => "· " + p).join("\n");
+      alert(`已清理 ${r.count} 个空文件夹：\n\n${list}${r.deleted.length > 8 ? "\n…" : ""}`);
+    } else {
+      toast("没有发现空文件夹，目录很干净 ✨", "ok");
+    }
+    setTimeout(refreshSysDownloads, 2000);
+  } catch (e) {
+    toast(`清理失败：${e.message}`, "err");
+  }
 }
 
 /* ========== 事件绑定 ========== */

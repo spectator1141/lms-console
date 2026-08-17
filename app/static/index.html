@@ -145,7 +145,8 @@
       <div class="empty" id="empty-tasks" hidden><p class="sub">暂无下载任务</p></div>
 
       <div class="page-head" style="margin-top:8px"><h2 style="font-size:15px">系统活动下载</h2>
-        <span class="hint">包含通过 LM Studio 桌面端 / 恢复任务等外部启动的下载</span></div>
+        <span class="hint">包含通过 LM Studio 桌面端 / 恢复任务等外部启动的下载</span>
+        <button class="btn ghost sm" id="btn-cleanup" onclick="cleanupEmptyDirs()" title="删除模型目录中无任何文件的空文件夹">🧹 清理空文件夹</button></div>
       <div id="sys-downloads" class="dl-tasks"></div>
       <div class="empty" id="empty-sys" hidden><p class="sub">当前无系统级下载</p></div>
     </section>
