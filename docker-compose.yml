@@ -1,0 +1,32 @@
+services:
+  lms-console:
+    build: .
+    image: lms-console:latest
+    container_name: lms-console
+    ports:
+      - "8080:8080"
+    environment:
+      # LM Studio API 地址。容器内通过 host.docker.internal 访问宿主机
+      LMS_URL: http://host.docker.internal:1234
+      # 如 LM Studio 设置了 API Key，填入这里
+      LMS_API_KEY: ""
+      # 请求超时（秒），加载大模型时建议给足
+      LMS_TIMEOUT: "600"
+      # nvidia-smi 运行时需要 NVML 库（GPU 监控功能）
+      LD_LIBRARY_PATH: /opt/nv/lib
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # 模型根目录（删除/扫描模型文件需要），按你的环境修改
+      - ${MODELS_ROOT:-./models}:/models-root
+      # LM Studio 原生日志目录（日志监听功能），按你的环境修改
+      - ${LMS_LOGS_ROOT:-./lmstudio-logs}:/lm-logs
+      # GPU 监控（可选）：挂载 nvidia-smi 二进制 + NVML 库
+      # - /usr/bin/nvidia-smi:/usr/bin/nvidia-smi:ro
+      # - /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.580.142:/opt/nv/lib/libnvidia-ml.so.1:ro
+    # GPU 设备（可选，GPU 监控需要）：
+    # devices:
+    #   - /dev/nvidia0:/dev/nvidia0
+    #   - /dev/nvidiactl:/dev/nvidiactl
+    #   - /dev/nvidia-uvm:/dev/nvidia-uvm
+    restart: unless-stopped

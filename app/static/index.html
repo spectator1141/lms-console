@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LMS Console</title>
+<link rel="stylesheet" href="style.css?v=20260810">
+</head>
+<body>
+<div class="mobile-topbar" id="mobile-topbar">
+  <div class="brand">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <rect x="3" y="3" width="18" height="18" rx="4"/>
+      <path d="M8 15V9l4 4 4-4v6"/>
+    </svg>
+    <span>LMS Console</span>
+  </div>
+  <div class="conn">
+    <span class="dot" id="conn-dot-m"></span>
+    <span id="conn-text-m">检测中…</span>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- 左侧边栏 -->
+  <aside class="sidebar">
+    <div class="side-logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="3" y="3" width="18" height="18" rx="4"/>
+        <path d="M8 15V9l4 4 4-4v6"/>
+      </svg>
+      <span>LMS Console</span>
+    </div>
+
+    <nav class="side-nav">
+      <button class="side-item active" data-view="models">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>模型库</span>
+      </button>
+      <button class="side-item" data-view="download">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        <span>下载模型</span>
+      </button>
+      <button class="side-item" data-view="chat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></svg>
+        <span>聊天测试</span>
+      </button>
+      <button class="side-item" data-view="logs">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>日志监听</span>
+      </button>
+      <button class="side-item" data-view="gpu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M7 10v1M11 10v1M15 10v1M19 10v1M4 19h16"/></svg>
+        <span>GPU 监控</span>
+      </button>
+    </nav>
+
+    <div class="side-gpu" id="side-gpu">
+      <div class="side-gpu-head">GPU 监控 <span class="sub" id="gpu-err"></span></div>
+      <div id="gpu-list"><div class="sub" style="padding:4px 8px">加载中…</div></div>
+    </div>
+
+    <div class="side-status">
+      <div class="conn-row">
+        <span class="dot" id="conn-dot"></span>
+        <span id="conn-text">检测中…</span>
+      </div>
+      <div class="stat-line"><span>模型</span><b id="stat-models">—</b></div>
+      <div class="stat-line"><span>已加载</span><b id="stat-loaded">—</b></div>
+      <div class="stat-line"><span>SDK通道</span><b id="stat-sdk">—</b></div>
+      <div class="lms-url" id="lms-url">—</div>
+      <button class="btn ghost sm full" id="btn-refresh">刷新</button>
+    </div>
+  </aside>
+
+  <!-- 主内容 -->
+  <main class="main">
+
+    <!-- ============ 模型库 ============ -->
+    <section id="view-models" class="view">
+      <div class="page-head">
+        <div>
+          <h1>模型库</h1>
+          <p class="sub">本机已下载的模型，点击卡片查看详情与加载配置</p>
+        </div>
+        <span class="count" id="model-count">—</span>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" id="filter-q" class="search" placeholder="搜索模型…" spellcheck="false">
+        <select id="filter-type">
+          <option value="">全部类型</option>
+          <option value="llm">LLM</option>
+          <option value="embedding">Embedding</option>
+        </select>
+        <select id="filter-state">
+          <option value="">全部状态</option>
+          <option value="loaded">已加载</option>
+          <option value="unloaded">未加载</option>
+        </select>
+        <select id="sort-by">
+          <option value="">默认排序</option>
+          <option value="size">按大小</option>
+          <option value="name">按名称</option>
+          <option value="params">按参数</option>
+        </select>
+      </div>
+
+      <div class="grid" id="model-grid"></div>
+      <div class="empty" id="empty-models" hidden>
+        <p>暂无模型</p>
+        <p class="sub">到「下载模型」页面搜索并下载，或确认 LM Studio 中已有模型</p>
+      </div>
+    </section>
+
+    <!-- ============ 下载 ============ -->
+    <section id="view-download" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>下载模型</h1>
+          <p class="sub">搜索 HuggingFace 上的 GGUF 模型，或直接输入模型 ID / HF 链接</p>
+        </div>
+      </div>
+
+      <div class="dl-search">
+        <input type="text" id="search-q" placeholder="搜索 HF 模型，如 Qwen3.5、Llama 4…" spellcheck="false">
+        <button class="btn primary" id="btn-search">搜索</button>
+      </div>
+
+      <div id="search-results" class="search-results"></div>
+
+      <details class="panel" id="direct-panel" open>
+        <summary><span class="panel-title">直接下载</span>
+          <span class="hint">支持 LM Studio 目录 ID（如 ibm/granite-4-micro）或 HuggingFace 链接</span></summary>
+        <div class="download-form">
+          <input type="text" id="dl-model" placeholder="HF 模型请用完整 URL（如 https://huggingface.co/...），LM Studio 目录模型可用 ID（如 openai/gpt-oss-20b）" spellcheck="false">
+          <input type="text" id="dl-quant" placeholder="量化（可选，如 Q4_K_M）" spellcheck="false">
+          <button class="btn primary" id="btn-download">开始下载</button>
+        </div>
+      </details>
+
+      <div class="page-head" style="margin-top:8px"><h2 style="font-size:15px">下载任务</h2></div>
+      <div id="dl-tasks" class="dl-tasks"></div>
+      <div class="empty" id="empty-tasks" hidden><p class="sub">暂无下载任务</p></div>
+
+      <div class="page-head" style="margin-top:8px"><h2 style="font-size:15px">系统活动下载</h2>
+        <span class="hint">包含通过 LM Studio 桌面端 / 恢复任务等外部启动的下载</span></div>
+      <div id="sys-downloads" class="dl-tasks"></div>
+      <div class="empty" id="empty-sys" hidden><p class="sub">当前无系统级下载</p></div>
+    </section>
+
+    <!-- ============ 聊天 ============ -->
+    <section id="view-chat" class="view" hidden>
+      <div class="chat-layout">
+        <aside class="chat-side">
+          <div class="chats-box">
+            <div class="chats-head">
+              <span class="chats-title">会话</span>
+              <button class="btn ghost sm" id="btn-new-chat" title="新建对话">＋ 新建</button>
+            </div>
+            <div class="chats-list" id="chats-list"></div>
+          </div>
+          <div class="field">
+            <label>已加载模型</label>
+            <select id="chat-model"></select>
+          </div>
+          <details class="params" open>
+            <summary>生成参数</summary>
+            <div class="field">
+              <label>Temperature <span id="t-temp">0.7</span></label>
+              <input type="range" id="p-temp" min="0" max="2" step="0.05" value="0.7">
+            </div>
+            <div class="field">
+              <label>Top P <span id="t-topp">0.9</span></label>
+              <input type="range" id="p-topp" min="0" max="1" step="0.05" value="0.9">
+            </div>
+            <div class="field">
+              <label>最大 Token</label>
+              <input type="number" id="p-maxtokens" value="2048" min="1">
+            </div>
+            <div class="field">
+              <label>系统提示词</label>
+              <textarea id="p-system" rows="3" placeholder="可选"></textarea>
+            </div>
+          </details>
+          <label class="switch"><input type="checkbox" id="p-stream" checked><span class="track"></span><span>流式输出</span></label>
+          <button class="btn ghost sm full" id="btn-clear-chat">清空对话</button>
+        </aside>
+        <div class="chat-main">
+          <div class="messages" id="messages">
+            <div class="msg hint-msg" id="chat-hint">
+              <p>选择一个已加载的模型开始对话。</p>
+              <p class="sub">如果没有模型，请到「模型库」加载一个。</p>
+            </div>
+          </div>
+          <div class="composer">
+            <textarea id="chat-input" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+            <button class="btn primary" id="btn-send">发送</button>
+          </div>
+          <div class="chat-stats" id="chat-stats"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 日志监听 ============ -->
+    <section id="view-logs" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>日志监听</h1>
+          <p class="sub">LM Studio 原生日志 · 推理速度 / 报错信息 / 请求记录</p>
+        </div>
+        <span class="count" id="log-file"></span>
+      </div>
+
+      <div class="log-toolbar">
+        <select id="log-level">
+          <option value="">全部级别</option>
+          <option value="DEBUG">DEBUG</option>
+          <option value="INFO">INFO</option>
+          <option value="WARN">WARN</option>
+          <option value="ERROR">ERROR</option>
+        </select>
+        <input type="text" id="log-q" placeholder="搜索关键词…" spellcheck="false">
+        <label class="switch log-switch"><input type="checkbox" id="log-perf" checked><span class="track"></span><span>仅性能</span></label>
+        <label class="switch log-switch"><input type="checkbox" id="log-follow" checked><span class="track"></span><span>自动滚动</span></label>
+        <button class="btn ghost sm" id="log-pause">暂停</button>
+        <button class="btn ghost sm" id="log-clear">清空</button>
+      </div>
+
+      <div class="log-box" id="log-box">
+        <div class="empty"><p class="sub">正在连接日志流…</p></div>
+      </div>
+    </section>
+
+    <!-- ============ GPU 监控 ============ -->
+    <section id="view-gpu" class="view" hidden>
+      <div class="page-head">
+        <div>
+          <h1>GPU 监控</h1>
+          <p class="sub">nvidia-smi 实时数据 · 每 4 秒刷新</p>
+        </div>
+        <button class="btn ghost sm" id="gpu-refresh">立即刷新</button>
+      </div>
+      <div class="gpu-grid" id="gpu-grid"></div>
+      <div class="gpu-summary" id="gpu-summary"></div>
+    </section>
+  </main>
+
+  <!-- 移动端底部导航 -->
+  <nav class="mobile-nav" id="mobile-nav">
+    <button class="mnav-item active" data-view="models">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>模型库</span>
+    </button>
+    <button class="mnav-item" data-view="download">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      <span>下载</span>
+    </button>
+    <button class="mnav-item" data-view="chat">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z"/></svg>
+      <span>聊天</span>
+    </button>
+    <button class="mnav-item" data-view="logs">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>日志</span>
+    </button>
+    <button class="mnav-item" data-view="gpu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M7 10v1M11 10v1M15 10v1M19 10v1M4 19h16"/></svg>
+      <span>GPU</span>
+    </button>
+  </nav>
+
+  <!-- 模型详情抽屉 -->
+  <div class="drawer-mask" id="drawer-mask" hidden></div>
+  <aside class="drawer" id="drawer" hidden>
+    <div class="drawer-head">
+      <div>
+        <h3 id="dt-name">—</h3>
+        <p class="sub mono" id="dt-key"></p>
+      </div>
+      <button class="btn ghost sm" id="dt-close">✕</button>
+    </div>
+    <div class="drawer-body" id="dt-body"></div>
+    <div class="drawer-foot">
+      <button class="btn danger" id="dt-delete">删除模型</button>
+      <button class="btn ghost" id="dt-unload" hidden>卸载</button>
+      <button class="btn primary" id="dt-load">加载模型</button>
+    </div>
+  </aside>
+
+  <div class="toasts" id="toasts"></div>
+</div>
+<script src="app.js?v=20260810"></script>
+</body>
+</html>

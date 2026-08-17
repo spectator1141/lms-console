@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.log
+.lms-meta.json
+.env
+.DS_Store
+models/
+lmstudio-logs/
