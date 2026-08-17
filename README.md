@@ -4,6 +4,16 @@ A lightweight **web management panel for LM Studio** — manage models, download
 
 ![docker](https://img.shields.io/badge/docker-ready-2496ED) ![python](https://img.shields.io/badge/python-3.11+-3776AB) ![fastapi](https://img.shields.io/badge/fastapi-green)
 
+## 📸 Screenshots
+
+| 模型库 | 下载模型 | 聊天测试 |
+|---|---|---|
+| ![models](docs/screenshots/01-models.jpg) | ![download](docs/screenshots/02-download.jpg) | ![chat](docs/screenshots/03-chat.jpg) |
+
+| GPU 监控 | 日志监听 |
+|---|---|
+| ![gpu](docs/screenshots/04-gpu.jpg) | ![logs](docs/screenshots/05-logs.jpg) |
+
 ## ✨ Features
 
 - **模型库** — 浏览本机模型（类型/量化/大小/架构/能力/加载状态），搜索/筛选/排序
